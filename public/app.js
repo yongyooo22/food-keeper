@@ -1,6 +1,7 @@
 import {
   SLOTS, SOURCES, ZONES, daysBetween, dueDate, guessKind, kindDays, localToday, nextBase, slotZone, status,
 } from './shared.js';
+import { foodArt, foodFor, fridgeFace } from './foods.js';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -59,6 +60,7 @@ function agoText(putOn) {
   return days <= 0 ? '오늘 넣음' : `넣은 지 ${days}일`;
 }
 const dueOf = (item) => dueDate(item, state.kinds);
+const artOf = (item) => foodArt(foodFor(item.name, item.kindId), statusOf(item));
 const statusOf = (item) => status(dueOf(item), localToday(), state.soonDays);
 // 기한이 빠른 것부터, 기한 미정은 맨 뒤.
 const byDue = (a, b) => (dueOf(a) ?? '9999').localeCompare(dueOf(b) ?? '9999') || a.name.localeCompare(b.name, 'ko');
@@ -161,7 +163,7 @@ async function run(button, body) {
 
 async function finishItem(item, button) {
   if (!(await run(button, { action: 'removeItem', id: item.id }))) return false;
-  toast(`${eul(item.name)} 지웠어요.`, {
+  toast(`냠냠! ${eul(item.name)} 비웠어요.`, {
     label: '되돌리기',
     run: () => run(null, { action: 'addItem', item }),
   });
@@ -173,13 +175,14 @@ async function finishItem(item, button) {
 function itemRow(item, { showPlace = true } = {}) {
   const due = dueOf(item);
   return h('li', { class: 'row' },
+    artOf(item),
     h('button', { class: 'open', type: 'button', onclick: () => editItem(item) },
       h('span', { class: 'line' },
         h('strong', {}, item.name),
         item.amount && h('span', { class: 'amount' }, item.amount),
         h('span', { class: `badge ${statusOf(item)}` }, leftText(due))),
-      h('small', {}, [showPlace && place(item.slot), agoText(item.putOn), due && `${koreanDate(due)}까지`]
-        .filter(Boolean).join(' · ')),
+      showPlace && h('small', {}, place(item.slot)),
+      h('small', {}, [agoText(item.putOn), due && `${koreanDate(due)}까지`].filter(Boolean).join(' · ')),
       item.memo && h('small', {}, item.memo)),
     h('button', {
       class: 'btn', type: 'button', 'aria-label': `${item.name} 다 먹음`,
@@ -193,12 +196,12 @@ function urgentBlock() {
   const shown = showAll ? items : items.slice(0, 5);
   let empty = null;
   if (state.items.length === 0) empty = '아직 넣은 재료가 없어요. 냉장고 그림에서 칸을 누르거나 ‘재료 넣기’를 눌러 시작하세요.';
-  else if (items.length === 0) empty = '지금 서둘러 먹을 재료가 없어요.';
+  else if (items.length === 0) empty = '지금 서둘러 먹을 재료가 없어요. 모두 싱싱해요!';
   return h('section', { class: 'block' },
     h('header', {},
       h('h2', {}, '빨리 먹을 재료'),
       h('p', {}, state.soonDays === 0 ? '오늘까지인 것' : `${state.soonDays}일 안에 먹을 것`)),
-    empty ? h('p', { class: 'empty' }, empty) : h('ul', { class: 'rows' }, shown.map((i) => itemRow(i))),
+    empty ? h('div', { class: 'empty' }, foodArt('broccoli'), h('p', {}, empty)) : h('ul', { class: 'rows' }, shown.map((i) => itemRow(i))),
     items.length > 5 && h('button', {
       class: 'btn more', type: 'button', onclick: () => { showAll = !showAll; render(); },
     }, showAll ? '접기' : `${items.length}개 모두 보기`),
@@ -218,9 +221,9 @@ function cell(id, look, limit) {
   },
   // 문 이름은 위에 적혀 있으니 그림에서는 '위 칸'처럼 짧게 쓴다.
   h('span', { class: 'label' }, slotName(id).replace(/^(왼쪽|오른쪽) 문 /, '')),
-  h('span', { class: 'tags' },
-    shown.map((i) => h('span', { class: `tag ${statusOf(i)}` }, i.name)),
-    rest > 0 && h('span', { class: 'tag rest' }, `+${rest}`)));
+  h('span', { class: 'things' },
+    shown.map((i) => h('span', { class: 'thing' }, artOf(i), h('span', { class: `tag ${statusOf(i)}` }, i.name))),
+    rest > 0 && h('span', { class: 'rest' }, `+${rest}`)));
 }
 
 function fridgeBlock() {
@@ -229,24 +232,26 @@ function fridgeBlock() {
     h('h3', {}, title), range(`fridge-${side}`, 3).map((id) => cell(id, 'bin', 4)));
   const lower = (zone) => h('div', { class: `room ${zone}-room` },
     h('h3', {}, ZONES[zone]),
-    range(`${zone}-shelf`, 2).map((id) => cell(id, 'shelf', 8)),
-    cell(`${zone}-box-1`, 'box', 8));
+    range(`${zone}-shelf`, 2).map((id) => cell(id, 'shelf', 6)),
+    cell(`${zone}-box-1`, 'box', 6));
   return h('section', { class: 'block' },
     h('header', {}, h('h2', {}, '냉장고'), h('p', {}, `모두 ${state.items.length}개`)),
     h('div', { class: 'fridge' },
+      fridgeFace(state.items.some((i) => statusOf(i) === 'over') ? 'soon' : 'ok'),
       h('div', { class: 'upper' },
         door('left', '왼쪽 문'),
         h('div', { class: 'room fridge-room' },
           h('h3', {}, ZONES.fridge),
-          range('fridge-shelf', 4).map((id) => cell(id, 'shelf', 8)),
-          h('div', { class: 'boxes' }, range('fridge-box', 2).map((id) => cell(id, 'box', 5)))),
+          range('fridge-shelf', 4).map((id) => cell(id, 'shelf', 6)),
+          h('div', { class: 'boxes' }, range('fridge-box', 2).map((id) => cell(id, 'box', 4)))),
         door('right', '오른쪽 문')),
       h('div', { class: 'lower' }, lower('freezer'), lower('kimchi'))),
-    h('div', { class: 'legend', 'aria-label': '색 설명' },
-      h('span', { class: 'tag over' }, '기한 지남'),
-      h('span', { class: 'tag soon' }, state.soonDays === 0 ? '오늘까지' : `${state.soonDays}일 이내`),
-      h('span', { class: 'tag ok' }, '넉넉함'),
-      h('span', { class: 'tag none' }, '기한 미정')));
+    h('div', { class: 'legend', 'aria-label': '표정 설명' }, [
+      ['ok', '싱싱해요'],
+      ['soon', state.soonDays === 0 ? '오늘까지' : `${state.soonDays}일 안에 먹기`],
+      ['over', '기한 지남'],
+      ['none', '기한 미정'],
+    ].map(([mood, text]) => h('span', { class: 'key' }, foodArt('egg', mood), text))));
 }
 
 function found() {
@@ -258,7 +263,7 @@ function found() {
     h('header', {}, h('h2', {}, `찾은 재료 ${items.length}개`),
       h('button', { class: 'btn plain', type: 'button', onclick: () => { query = ''; render(); } }, '찾기 닫기')),
     items.length ? h('ul', { class: 'rows' }, items.map((i) => itemRow(i)))
-      : h('p', { class: 'empty' }, '냉장고에 없어요.'));
+      : h('div', { class: 'empty' }, foodArt('box', 'none'), h('p', {}, '냉장고에 없어요.')));
 }
 
 function renderHome() {
@@ -316,7 +321,7 @@ function renderSlot() {
       },
     }, input, h('button', { class: 'btn main' }, '저장')),
     items.length ? h('ul', { class: 'rows' }, items.map((i) => itemRow(i, { showPlace: false })))
-      : h('p', { class: 'empty' }, '비어 있어요.'),
+      : h('div', { class: 'empty' }, foodArt('box', 'none'), h('p', {}, '텅 비어 있어요.')),
     h('button', { class: 'btn main', type: 'button', onclick: () => editItem(null, id) }, '이 칸에 넣기'),
     !renaming && h('button', {
       class: 'btn plain', type: 'button',
@@ -349,6 +354,7 @@ function editItem(original, slot = lastSlot) {
   const manual = h('input', { type: 'radio', name: 'due', checked: Boolean(original?.dueOn) });
   const dueOn = h('input', { type: 'date', value: original?.dueOn ?? '', 'aria-label': '언제까지 먹을지 날짜' });
   const result = h('div', { class: 'result', 'aria-live': 'polite' });
+  const face = h('span', { class: 'preview' });
   const error = h('p', { class: 'error', role: 'alert', hidden: true });
 
   const read = () => {
@@ -364,6 +370,7 @@ function editItem(original, slot = lastSlot) {
   const update = () => {
     dueOn.hidden = !manual.checked;
     const item = read();
+    face.replaceChildren(item.putOn ? artOf(item) : '');
     if (!item.putOn) return result.replaceChildren('넣은 날을 골라 주세요.');
     if (manual.checked) {
       return result.replaceChildren(...(item.dueOn
@@ -438,6 +445,7 @@ function editItem(original, slot = lastSlot) {
     },
   },
   h('div', { class: 'sheet-head' },
+    face,
     h('h2', { id: 'item-title' }, original ? '재료 고치기' : '재료 넣기'),
     h('button', { class: 'btn plain', type: 'button', onclick: () => itemDialog.close() }, '닫기')),
   h('div', { class: 'pair' },
@@ -515,7 +523,7 @@ function twoStep(label, sure, onclick) {
 function kindRow(kind) {
   const source = SOURCES[kind.source];
   return h('div', { class: 'kind' },
-    h('span', { class: 'name' }, kind.name),
+    h('span', { class: 'name' }, foodArt(foodFor(kind.name, kind.id)), kind.name),
     ['fridge', 'freezer', 'kimchi'].map((zone) => dayInput(kind, zone)),
     source && h('small', {}, `${kind.guide} · `, h('a', { href: source.url, target: '_blank', rel: 'noreferrer' }, source.name)),
     kind.grp === '직접 추가한 종류' && twoStep('이 종류 지우기', '한 번 더 누르면 지워요',

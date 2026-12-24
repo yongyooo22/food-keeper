@@ -26,6 +26,7 @@
 | --- | --- |
 | `public/shared.js` | 냉장고 칸, 처음 넣는 기본 기한, 날짜 계산 |
 | `public/app.js`, `public/style.css` | 화면 |
+| `public/foods.js` | 음식 캐릭터 그림과 표정 |
 | `api/index.js`, `lib/` | 저장 기능 (Postgres) |
 
 ```sh
