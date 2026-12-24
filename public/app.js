@@ -1,7 +1,8 @@
 import {
   SLOTS, SOURCES, ZONES, daysBetween, dueDate, guessKind, kindDays, localToday, nextBase, slotZone, status,
 } from './shared.js';
-import { foodArt, foodFor, fridgeFace } from './foods.js';
+import { foodArt, foodFor } from './foods.js';
+import { peekingRabbit, rabbit } from './rabbit.js';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -114,6 +115,7 @@ async function refresh() {
     if (state) notice(`${err.message} 지금 보이는 내용은 마지막으로 받은 것이에요.`);
     else {
       main.replaceChildren(h('div', { class: 'setup' },
+        rabbit('alarm'),
         h('h2', {}, '냉장고를 열지 못했어요'),
         h('p', {}, err.message),
         h('button', { class: 'btn main', onclick: refresh }, '다시 열기')));
@@ -190,13 +192,41 @@ function itemRow(item, { showPlace = true } = {}) {
     }, '다 먹음'));
 }
 
+// 지키미 토끼가 오늘 가장 먼저 할 일을 한마디로 알려 준다.
+function guard() {
+  const items = [...state.items].sort(byDue);
+  const over = items.filter((i) => statusOf(i) === 'over');
+  const soon = items.filter((i) => statusOf(i) === 'soon');
+  if (!items.length) return { mood: 'idle', title: '냉장고가 텅 비었어요', text: '첫 재료를 넣어 주면 제가 지킬게요!' };
+  if (over.length) {
+    return {
+      mood: 'alarm', title: `기한 지난 재료 ${over.length}개 발견!`,
+      text: `${over[0].name}부터 확인해 주세요.`,
+    };
+  }
+  if (soon.length) {
+    const left = daysBetween(localToday(), dueOf(soon[0]));
+    return {
+      mood: 'hurry', title: left === 0 ? `오늘은 ${soon[0].name} 먹는 날!` : `${soon[0].name}부터 요리해요!`,
+      text: left === 0 ? '오늘까지예요. 맛있게 먹어요.' : `이제 ${left}일 남았어요.`,
+    };
+  }
+  return { mood: 'happy', title: '냉장고 이상 무!', text: '서둘러 먹을 재료가 없어요.' };
+}
+
+function guardBlock() {
+  const { mood, title, text } = guard();
+  return h('section', { class: 'guard', 'aria-label': '식재료 지키미의 한마디' },
+    rabbit(mood), h('div', { class: 'bubble' }, h('strong', {}, title), h('p', {}, text)));
+}
+
 function urgentBlock() {
   const items = state.items.filter((i) => ['over', 'soon'].includes(statusOf(i))).sort(byDue);
   const undated = state.items.filter((i) => statusOf(i) === 'none');
   const shown = showAll ? items : items.slice(0, 5);
   let empty = null;
-  if (state.items.length === 0) empty = '아직 넣은 재료가 없어요. 냉장고 그림에서 칸을 누르거나 ‘재료 넣기’를 눌러 시작하세요.';
-  else if (items.length === 0) empty = '지금 서둘러 먹을 재료가 없어요. 모두 싱싱해요!';
+  if (state.items.length === 0) empty = '냉장고 그림에서 칸을 누르거나 ‘재료 넣기’를 눌러 시작하세요.';
+  else if (items.length === 0) empty = '지금은 없어요. 모두 싱싱해요!';
   return h('section', { class: 'block' },
     h('header', {},
       h('h2', {}, '빨리 먹을 재료'),
@@ -234,10 +264,10 @@ function fridgeBlock() {
     h('h3', {}, ZONES[zone]),
     range(`${zone}-shelf`, 2).map((id) => cell(id, 'shelf', 6)),
     cell(`${zone}-box-1`, 'box', 6));
-  return h('section', { class: 'block' },
+  return h('section', { class: 'block fridge-block' },
     h('header', {}, h('h2', {}, '냉장고'), h('p', {}, `모두 ${state.items.length}개`)),
     h('div', { class: 'fridge' },
-      fridgeFace(state.items.some((i) => statusOf(i) === 'over') ? 'soon' : 'ok'),
+      peekingRabbit(guard().mood),
       h('div', { class: 'upper' },
         door('left', '왼쪽 문'),
         h('div', { class: 'room fridge-room' },
@@ -263,7 +293,7 @@ function found() {
     h('header', {}, h('h2', {}, `찾은 재료 ${items.length}개`),
       h('button', { class: 'btn plain', type: 'button', onclick: () => { query = ''; render(); } }, '찾기 닫기')),
     items.length ? h('ul', { class: 'rows' }, items.map((i) => itemRow(i)))
-      : h('div', { class: 'empty' }, foodArt('box', 'none'), h('p', {}, '냉장고에 없어요.')));
+      : h('div', { class: 'empty' }, rabbit('idle'), h('p', {}, '냉장고를 다 뒤졌는데 없어요.')));
 }
 
 function renderHome() {
@@ -283,7 +313,7 @@ function renderHome() {
   home.classList.toggle('finding', finding);
   const focused = document.activeElement?.dataset?.slot;
   [...home.children].slice(1).forEach((el) => el.remove());
-  home.append(...(finding ? [found()] : [urgentBlock(), fridgeBlock()]));
+  home.append(...(finding ? [found()] : [guardBlock(), urgentBlock(), fridgeBlock()]));
   if (focused) home.querySelector(`[data-slot="${focused}"]`)?.focus();
 }
 
@@ -321,7 +351,7 @@ function renderSlot() {
       },
     }, input, h('button', { class: 'btn main' }, '저장')),
     items.length ? h('ul', { class: 'rows' }, items.map((i) => itemRow(i, { showPlace: false })))
-      : h('div', { class: 'empty' }, foodArt('box', 'none'), h('p', {}, '텅 비어 있어요.')),
+      : h('div', { class: 'empty' }, rabbit('idle'), h('p', {}, '이 칸은 텅 비어 있어요.')),
     h('button', { class: 'btn main', type: 'button', onclick: () => editItem(null, id) }, '이 칸에 넣기'),
     !renaming && h('button', {
       class: 'btn plain', type: 'button',
@@ -622,6 +652,7 @@ function fillSettings(force) {
 function showSetup() {
   $('add').hidden = true;
   main.replaceChildren(h('div', { class: 'setup' },
+    rabbit('hurry'),
     h('h2', {}, '저장 공간을 연결해 주세요'),
     h('p', {}, '웹앱은 잘 올라왔고, 재료를 저장할 데이터베이스만 연결하면 돼요.'),
     h('ol', {},

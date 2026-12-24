@@ -2,7 +2,7 @@
   color-scheme: light;
   --ink: #4b2e2b;
   --sub: #80605a;
-  --page: #ffeef1;
+  --page: #fff1ee;
   --cream: #fffaf2;
   --line: #ecd9d3;
   --shell: #8fdcc4;
@@ -25,11 +25,7 @@ body {
   margin: 0;
   padding: 0 14px calc(104px + env(safe-area-inset-bottom));
   color: var(--ink);
-  /* 체크무늬 식탁보 */
-  background:
-    linear-gradient(#ffc9d338 50%, #0000 50%) 0 0 / 36px 36px,
-    linear-gradient(90deg, #ffc9d338 50%, #0000 50%) 0 0 / 36px 36px,
-    var(--page);
+  background: var(--page);
 }
 h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -41,7 +37,7 @@ h1, h2, h3, .btn, .add, .badge, .tag, .row strong, .label, .result strong, .mode
 
 .top { max-width: 1120px; margin: 0 auto; padding: 14px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .top a { color: inherit; text-decoration: none; }
-.top h1 { font-size: 1.6rem; line-height: 1.2; }
+.top h1 { font-size: 1.5rem; line-height: 1.2; }
 .top h1 a { display: flex; align-items: center; gap: 8px; }
 .top img { flex: none; }
 #home-link:hover img { animation: wiggle .5s; }
@@ -70,6 +66,21 @@ input::-webkit-inner-spin-button { appearance: none; margin: 0; }
 .food svg { display: block; width: 100%; overflow: visible; }
 .food.over svg { animation: wobble 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
 
+/* 식재료 지키미 토끼 */
+.rabbit, .peek { display: block; flex: none; }
+.rabbit svg, .peek svg { display: block; width: 100%; overflow: visible; }
+.rabbit { width: 112px; }
+.rabbit .head { animation: nod 3.2s ease-in-out infinite; transform-origin: 73px 106px; }
+.rabbit .ladle { animation: stir 3.2s ease-in-out infinite; transform-origin: 124px 105px; }
+.guard { display: flex; align-items: center; gap: 20px; }
+.guard .rabbit { width: 136px; }
+.bubble { position: relative; flex: 1; max-width: 420px; padding: 14px 18px; background: #fff; border: 2.5px solid var(--ink); border-radius: 24px; }
+.bubble::before { content: ''; position: absolute; left: -10.5px; top: 50%; width: 16px; height: 16px; background: #fff; border: solid var(--ink); border-width: 0 0 2.5px 2.5px; border-radius: 0 0 0 5px; transform: translateY(-50%) rotate(45deg); }
+.bubble strong { display: block; font-family: var(--pop); font-weight: 400; font-size: 1.3rem; line-height: 1.3; }
+.bubble p { color: var(--sub); font-size: .9375rem; margin-top: 2px; }
+.empty .rabbit { width: 76px; }
+.setup .rabbit { margin: 0 auto; }
+
 /* 첫 화면 */
 .home { display: grid; gap: 22px; }
 .search { border: 2.5px solid var(--ink); border-radius: 23px; padding-inline: 18px; }
@@ -92,13 +103,13 @@ input::-webkit-inner-spin-button { appearance: none; margin: 0; }
 .more { width: 100%; margin-top: 10px; }
 
 /* 냉장고: 문을 양쪽으로 연 모습 */
-.fridge { position: relative; display: grid; gap: 7px; margin-bottom: 14px; padding: 7px; background: var(--shell); border: 3px solid var(--ink); border-radius: 30px; }
+.fridge { position: relative; display: grid; gap: 7px; margin-bottom: 14px; margin-top: 62px; padding: 9px 7px 7px; background: var(--shell); border: 3px solid var(--ink); border-radius: 30px; }
 .fridge::before, .fridge::after { content: ''; position: absolute; z-index: -1; bottom: -14px; width: 34px; height: 20px; background: var(--ink); border-radius: 0 0 10px 10px; }
 .fridge::before { left: 14%; }
 .fridge::after { right: 14%; }
 .block { position: relative; z-index: 0; }
-.fridge-face { display: block; width: 92px; margin: -1px auto -4px; }
-.fridge-face svg { display: block; overflow: visible; }
+.peek { position: absolute; left: 50%; bottom: calc(100% - 1px); width: 88px; translate: -50% 0; }
+.fridge-block > header { margin-bottom: 0; }
 .upper { display: grid; grid-template-columns: 23fr 54fr 23fr; gap: 7px; }
 .lower { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .room { display: flex; flex-direction: column; min-width: 0; border: 2.5px solid var(--ink); border-radius: 18px; overflow: hidden; background: linear-gradient(#fff, var(--tint) 46px); }
@@ -190,6 +201,8 @@ input::-webkit-inner-spin-button { appearance: none; margin: 0; }
 .setup { max-width: 560px; margin: 24px auto; padding: 20px; background: #fff; border: 2.5px solid var(--ink); border-radius: 26px; display: grid; gap: 12px; }
 .setup ol { margin: 0; padding-left: 1.3em; }
 
+@keyframes nod { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes stir { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-4deg); } }
 @keyframes wiggle { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
 @keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
@@ -216,7 +229,11 @@ input::-webkit-inner-spin-button { appearance: none; margin: 0; }
   .top h1 { font-size: 2rem; }
   .top img { width: 56px; height: 56px; }
   .home { grid-template-columns: minmax(340px, 5fr) 7fr; gap: 20px 28px; align-items: start; }
+  .home { grid-template-rows: auto auto 1fr; }
   .home .search { grid-column: 1 / -1; max-width: 420px; }
+  .fridge-block { grid-column: 2; grid-row: 2 / 4; }
+  .guard .rabbit { width: 168px; }
+  .bubble strong { font-size: 1.45rem; }
   .home.finding { grid-template-columns: 1fr; }
   .food { width: 54px; }
   .add { position: absolute; top: 88px; bottom: auto; right: max(28px, calc((100% - 1120px) / 2)); min-height: 48px; font-size: 1.15rem; }

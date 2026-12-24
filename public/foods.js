@@ -68,15 +68,6 @@ export function foodFor(name, kindId) {
   return hit?.[0] ?? KIND_FOOD[kindId] ?? 'box';
 }
 
-// 냉장고 위쪽에 붙는 얼굴. 기한이 지난 재료가 있으면 걱정하는 표정이 된다.
-export function fridgeFace(mood) {
-  const span = document.createElement('span');
-  span.className = 'fridge-face';
-  span.setAttribute('aria-hidden', 'true');
-  span.innerHTML = `<svg viewBox="-24 -9 48 20" fill="none" stroke="#4b2e2b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${FACES[mood]}</svg>`;
-  return span;
-}
-
 const EYES = '<path d="M-8 0v.6M8 0v.6" stroke-width="5.4"/>';
 const CHEEKS = '<path d="M-13.4 5.2h.8M12.6 5.2h.8" stroke="#ff8fa3" stroke-width="4.6" opacity=".8"/>';
 const FACES = {
