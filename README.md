@@ -1,4 +1,4 @@
-# 우리집 식재료 정리
+# 우리집 식재료 지키미
 
 삼성 키친핏 냉장고(RF60DB9K41AP)의 18칸에 무엇이 있는지, 넣은 지 며칠 됐는지, 언제까지 먹을지를 부부가 함께 보고 고치는 웹앱입니다.
 
@@ -26,6 +26,8 @@
 | --- | --- |
 | `public/shared.js` | 냉장고 칸, 처음 넣는 기본 기한, 날짜 계산 |
 | `public/app.js`, `public/style.css` | 화면 |
+| `public/foods.js` | 음식 캐릭터 그림과 표정 |
+| `public/rabbit.js` | 요리하는 토끼 지키미 그림과 표정 |
 | `api/index.js`, `lib/` | 저장 기능 (Postgres) |
 
 ```sh
